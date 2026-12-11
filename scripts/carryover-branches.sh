@@ -9,7 +9,8 @@
 #   도입 tip(^2)이 origin/develop 의 ancestor 가 아닌 것만 (브랜치명은 머지 메시지에서 추출 → 삭제 무관).
 #
 # 사용법: bash scripts/carryover-branches.sh <staging-ref>   # 예: staging/0.23
-#   출력: "<브랜치명>\t<도입 tip(^2) 커밋SHA>" 한 줄에 하나 (브랜치별 최신 머지, 정렬). 없으면 빈 출력.
+#   출력: "<브랜치명>\t<도입 tip(^2) 커밋SHA>" 한 줄에 하나 (브랜치별 최신 머지, 원래 머지 순서(오래된 것부터)).
+#   없으면 빈 출력.
 #   SHA 를 함께 내보내는 이유: 브랜치가 origin 에서 삭제돼도 머지 기록(^2)으로 carry-over 를
 #   보존할 수 있게 한다(refresh-staging 의 폴백). ※ git fetch 는 호출자 책임.
 #
@@ -51,6 +52,19 @@ merge_source_branch() {  # $1=머지 커밋 제목 → 작업 브랜치명(없�
   return 0
 }
 
+# 출력 순서 = 원래 staging 머지 순서(오래된 것부터). 호출자(refresh-staging·new-staging)는 이 순서대로
+#   머지·안내하므로, 원래 staging 에서 나지 않던 충돌이 순서 차이로 새로 생기지 않는다.
+#   같은 브랜치를 다시 머지했다면 마지막 머지의 위치를 쓴다 — 재머지한 브랜치는 그 시점의 다른
+#   브랜치들 위에 올라간 상태로 테스트됐다.
+# 알려진 한계:
+#   - 순서는 git log 기본 순서(커밋 날짜, --first-parent 없음)를 따른다. 작업 브랜치 안의 머지
+#     (Merge branch 'feature/A' into feature/B)가 어떤 브랜치의 최신 머지가 되면, 그 위치는 staging
+#     머지 순서가 아니라 커밋 날짜로 정해진다. --first-parent 로 바꾸면 작업 브랜치 안에서 머지된
+#     브랜치가 목록에서 빠지는 동작 변화가 생기므로 쓰지 않는다.
+#   - staging 을 받은 작업 브랜치(Merge branch 'staging/x' into feature/A)가 있으면 staging 머지 커밋이
+#     그 경로로도 닿는다. 이때 개발자 PC 시계가 어긋나 있으면 staging 머지끼리의 순서도 한 칸 바뀔 수 있다.
+#   - origin 의 상태 저장용 sentry-autofix/state 도 허용 목록을 통과한다. staging 에 머지될 일이
+#     없으므로 따로 막지 않는다.
 CARRY=""
 SEEN=" "
 while IFS=$'\x1f' read -r hash subject; do
@@ -60,7 +74,8 @@ while IFS=$'\x1f' read -r hash subject; do
   p2="$(git rev-parse "${hash}^2" 2>/dev/null)" || continue
   git merge-base --is-ancestor "${p2}" origin/develop && continue  # 이미 develop 반영 → 제외
   SEEN="${SEEN}${br} "
-  CARRY="${CARRY}$(printf '%s\t%s' "${br}" "${p2}")"$'\n'
+  # 최신순으로 순회하므로 앞에 붙여야 오래된 것부터 나온다(sort 하면 알파벳순이 된다).
+  CARRY="$(printf '%s\t%s' "${br}" "${p2}")"$'\n'"${CARRY}"
 done < <(git log "origin/develop..${STAGING_REF}" --merges --pretty='%H%x1f%s')
 
-printf '%s' "${CARRY}" | sed '/^$/d' | sort
+printf '%s' "${CARRY}" | sed '/^$/d'
