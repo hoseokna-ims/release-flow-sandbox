@@ -4,7 +4,7 @@
 릴리스 스크립트를 건드렸다면 머지 전에 돌리세요.
 
 ```bash
-yarn test:release-flow                 # 전체 (360건, 약 2분)
+yarn test:release-flow                 # 전체 (459건, 약 3분)
 bash scripts/test/ahead-policy.sh      # 하나만
 ```
 
@@ -37,12 +37,13 @@ SRC=/path/to/imsform-mobile-web yarn test:release-flow
 |---|---|---|
 | `ahead-policy.sh` | 33 | behind/diverged/ahead 차단 · 차단 시 무변경 · 우회 상태 오인 방지 · 재실행 예외 · 정상 플로우 회귀 |
 | `interrupt.sh` | 34 | 단계 경계 4곳에서 `kill -9` · push 실패 레이스 · 롤백 후 재실행 |
-| `dx.sh` | 30 | 자동 이어받기 · Phase 1 산출물 재생성 · 오작동 방지 4종 |
+| `dx.sh` | 32 | 자동 이어받기 · Phase 1 산출물 재생성 · 오작동 방지 4종 |
 | `guards.sh` | 17 | pre-push 태그 동반·계보 검사 · worktree 점유 차단 · `topic_merge_and_tag` checkout 실패 처리 · 이식성(`sh` 호출 금지, `dash -n`) |
-| `staging-rollback.sh` | 68 | 스테이징 경로 롤백 · push 실패 원인 3분기 · 중단 후 재개 · 롤백하면 안 되는 두 경로 |
-| `staging-ahead.sh` | 68 | 로컬 `staging/*` ahead·diverged 차단 · 재실행 예외 3조건 · behind 정책 · 새 클론 회귀 |
-| `staging-idempotent.sh` | 56 | bump 멱등화 · 판정 4조건(직접 호출) · pull 머지 위 재실행 · 내용 변경 시 bump 유지 |
-| `staging-install-sync.sh` | 54 | 설치 스큐 차단 · 검사 위치 · 오탐 방지 · yarn 1/Berry 두 형식 · 검사 대상 아님 회귀 |
+| `staging-rollback.sh` | 75 | 스테이징 경로 롤백 · push 실패 원인 3분기 · 중단 후 재개 · 롤백하면 안 되는 두 경로 |
+| `staging-ahead.sh` | 74 | 로컬 `staging/*` ahead·diverged 차단 · 재실행 예외 3조건 · behind 정책 · 새 클론 회귀 |
+| `staging-idempotent.sh` | 57 | bump 멱등화 · 판정 4조건(직접 호출) · pull 머지 위 재실행 · 내용 변경 시 bump 유지 |
+| `staging-install-sync.sh` | 69 | 설치 스큐 차단 · 검사 위치 · 오탐 방지 · yarn 1/Berry 두 형식 · 검사 대상 아님 회귀 |
+| `staging-carryover.sh` | 68 | 머지 메시지 형식별 브랜치명 추출(허용 접두사 4종) · carry-over 원래 머지 순서 · refresh·new-staging 연동(폴백·충돌 안내) · changelog 헤딩 · `sentry-autofix/*` 인자 없는 `staging:merge` |
 | `lib/harness.sh` | — | 픽스처·git 셔임·단언 헬퍼(`fixture_staging`, `expect_ver`, `ver_of` …) |
 | `run-all.sh` | — | 전체 실행 + 합계 |
 
