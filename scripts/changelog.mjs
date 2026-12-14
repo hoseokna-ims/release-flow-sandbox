@@ -8,7 +8,8 @@
  *      · staging 브랜치 전용 파일 — master/develop 에 반영되지 않는다(라인과 함께 폐기).
  *      · "chore: staging deploy/release/hotfix" 같은 배포용 노이즈 커밋은 제외.
  *
- * 브랜치 귀속: feature/hotfix/fix 머지 커밋의 ^1..^2(도입 커밋)를 그 브랜치에 매핑.
+ * 브랜치 귀속: 머지 원본이 feature/hotfix/fix/sentry-autofix 인 머지 커밋의 ^1..^2(도입 커밋)를
+ *   그 브랜치에 매핑.
  *   - 머지는 오래된 것부터(--reverse) 순회 + first-wins → 중첩 머지 시 안쪽(구체) 브랜치 우선.
  *   - 브랜치명은 머지 메시지에서 추출(브랜치 삭제와 무관).
  *   - 어느 머지에도 안 잡힌 직접 커밋은 현재 브랜치로 귀속.
@@ -55,13 +56,34 @@ try {
   repoUrl = '';
 }
 
-/** 커밋 → 브랜치 귀속 맵 (feature/hotfix/fix 머지의 ^1..^2, 안쪽 우선) */
+/**
+ * 머지 메시지에서 '머지 원본' 브랜치 이름 전체를 꺼낸다('into' 뒤의 대상 브랜치는 읽지 않는다).
+ * 꺼낸 이름 전체가 허용 목록과 맞아야 한다 — 앞쪽을 고정하지 않으면 'sentry-autofix/X' 를
+ * 'fix/X' 로 잘라 읽는다(FE-3586). carryover-branches.sh 의 merge_source_branch 와 같은 규칙이다.
+ */
+const MERGE_SOURCE = [
+  /^Merge pull request #\d+ from [^/\s]+\/(\S+)/,
+  /^Merge (?:remote-tracking )?branch (?:'(?:origin\/)?([^']+)'|(?:origin\/)?(\S+))/,
+];
+const WORK_BRANCH = /^(feature|hotfix|fix|sentry-autofix)\/[A-Za-z0-9._/-]+$/;
+
+const mergeSourceBranch = (subject) => {
+  for (const re of MERGE_SOURCE) {
+    const m = re.exec(subject);
+    if (m) {
+      const branch = m[1] ?? m[2];
+      return WORK_BRANCH.test(branch) ? branch : null;
+    }
+  }
+  return null;
+};
+
+/** 커밋 → 브랜치 귀속 맵 (feature/hotfix/fix/sentry-autofix 머지의 ^1..^2, 안쪽 우선) */
 const branchOfCommit = new Map();
 for (const line of gitLines(`git log ${range} --merges --reverse --pretty=%H%x1f%s`)) {
   const [mergeSha, subject] = line.split('\x1f');
-  const matched = /(feature|hotfix|fix)\/[A-Za-z0-9._/-]+/.exec(subject || '');
-  if (!matched) continue;
-  const branch = matched[0];
+  const branch = mergeSourceBranch(subject || '');
+  if (!branch) continue;
   let introduced = [];
   try {
     introduced = gitLines(`git rev-list ${mergeSha}^1..${mergeSha}^2 --no-merges`);

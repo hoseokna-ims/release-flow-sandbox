@@ -22,7 +22,7 @@ yarn staging:new
 // 2) 작업 브랜치 반영 + 배포 (주력) — 브랜치명을 인자로, 여러 개 한 번에 가능
 //    최신 staging 에 --no-ff 머지 → patch +1 → push → 배포 트리거
 yarn staging:merge feature/FE-XXXX [feature/FE-YYYY ...]
-//    인자 없이 실행하면 현재 브랜치를 머지 (feature/fix/hotfix 작업 브랜치에서만)
+//    인자 없이 실행하면 현재 브랜치를 머지 (feature/fix/hotfix/sentry-autofix 작업 브랜치에서만)
 yarn staging:merge
 
 // 3) 폴백 — 머지 충돌을 직접 해결·커밋했거나 수동 머지 후 마무리 배포할 때
@@ -54,6 +54,8 @@ yarn hotfix finish
 > **finish 후 staging 자동 리프레시**: `release finish`·`hotfix finish` 는 운영 push 성공 뒤
 > 새 라인 `staging/<major>.<minor>` 를 develop 기준으로 만들고, **carry-over**(이전 staging 엔
 > 머지됐지만 아직 develop 에 없는 작업 브랜치)를 자동 머지한 뒤 배포(patch +1)까지 진행합니다.
+> carry-over 대상은 `feature/`·`fix/`·`hotfix/`·`sentry-autofix/` 브랜치이고, 이전 staging 에
+> 머지했던 순서(오래된 것부터, 다시 머지한 브랜치는 마지막 머지 기준) 그대로 머지합니다.
 > — 이 단계는 best-effort 라 실패해도 릴리스는 그대로 완료되며, carry-over 머지 충돌 시엔
 > origin 에 빈 라인만 만들고 `yarn staging:merge` 로 수동 마무리하도록 안내합니다.
 
